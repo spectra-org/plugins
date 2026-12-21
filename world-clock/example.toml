@@ -1,0 +1,17 @@
+# The config this plugin needs, as `tools/try` merges it (@src@: this
+# folder). The bar entries go before your clock.
+[bar]
+entries = ["plugin:world-clock"]
+
+[plugins.world-clock]
+src = "@src@"
+
+[plugins.world-clock.settings]
+zones = [
+  { label = "Tokyo", short = "TYO", tz = "Asia/Tokyo" },
+  { label = "New York", short = "NYC", tz = "America/New_York" },
+  { label = "London", short = "LON", tz = "Europe/London" },
+]
+
+[plugins.world-clock.widget]
+position = "top-right"

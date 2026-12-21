@@ -1,0 +1,10 @@
+# The config this module needs, as `tools/try` merges it (@src@: this
+# folder). The bar entries go before your clock.
+[bar]
+entries = ["custom:git-repos"]
+
+[[bar.custom]]
+name = "git-repos"
+exec = "'@src@/git-repos' --root ~/Projects --terminal kitty status"
+menu = "'@src@/git-repos' --root ~/Projects --terminal kitty menu"
+interval = 30

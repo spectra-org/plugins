@@ -1,0 +1,9 @@
+# A dummy VPN switch for Spectra (process plugin): it connects nothing.
+name = "vpn-switch"
+version = "0.1.0"
+description = "A dummy VPN switch: proves a plugin can switch VPNs"
+api = "1"
+kind = "process"
+
+[process]
+exec = "./vpn-switch"

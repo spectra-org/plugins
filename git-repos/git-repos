@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""git-repos: the git repos under a folder that have uncommitted changes or
+unpushed commits, for a Spectra command module ([[bar.custom]]).
+
+    git-repos [--root DIR] [--depth N] [--terminal PROGRAM] status
+        one JSON line for the bar: how many repos need attention
+    git-repos [...] menu
+        one JSON row per such repo for the popout; picking one opens a
+        terminal there
+    git-repos [--terminal PROGRAM] open DIR
+        starts the terminal in DIR and returns at once
+
+Read-only: `git status` without taking git's index lock, never a fetch.
+"""
+
+import argparse
+import json
+import os
+import shlex
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+
+# Folders never searched: build output and dependencies hold no repos of
+# yours, and searching them is what makes a scan slow.
+SKIPPED_FOLDERS = {"node_modules", "target", "result", "venv", "__pycache__"}
+
+
+@dataclass
+class Repo:
+    path: str
+    changed: int
+    ahead: int
+
+    def needs_attention(self):
+        return self.changed > 0 or self.ahead > 0
+
+    def summary(self):
+        parts = []
+        if self.changed:
+            parts.append(f"{self.changed} changed")
+        if self.ahead:
+            parts.append(f"{self.ahead} ahead")
+        return " · ".join(parts)
+
+
+def find_repos(root, max_depth):
+    """Folders with a .git under root, at most max_depth levels down. A repo
+    is not searched further: its nested repos are submodules or vendored
+    copies, which its own status covers. Hidden folders (.worktrees,
+    .cache) are skipped."""
+    repos = []
+    pending = [(root, 0)]
+    while pending:
+        folder, depth = pending.pop()
+        if os.path.exists(os.path.join(folder, ".git")):
+            repos.append(folder)
+            continue
+        if depth == max_depth:
+            continue
+        try:
+            entries = list(os.scandir(folder))
+        except OSError:
+            continue
+        for entry in entries:
+            if entry.name.startswith(".") or entry.name in SKIPPED_FOLDERS:
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                pending.append((entry.path, depth + 1))
+    return sorted(repos)
+
+
+def read_status(path):
+    """Counts changed files and commits ahead of the upstream from
+    `git status --porcelain=v2 --branch`."""
+    result = subprocess.run(
+        ["git", "--no-optional-locks", "-C", path, "status", "--porcelain=v2", "--branch"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    changed = ahead = 0
+    for line in result.stdout.splitlines():
+        if line.startswith("# branch.ab "):
+            # "# branch.ab +2 -0": ahead, behind
+            ahead = int(line.split()[2].lstrip("+"))
+        elif not line.startswith("#"):
+            changed += 1
+    return Repo(path, changed, ahead)
+
+
+def repos_needing_attention(root, max_depth):
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        repos = pool.map(read_status, find_repos(root, max_depth))
+    return [repo for repo in repos if repo.needs_attention()]
+
+
+def short_path(path):
+    home = os.path.expanduser("~")
+    return "~" + path[len(home):] if path.startswith(home + os.sep) else path
+
+
+def bar_value(root, repos):
+    """The entry: the count, and a tooltip saying what it counts."""
+    where = short_path(root)
+    if not os.path.isdir(root):
+        return {"text": "?", "state": "warn", "tooltip": f"No folder {where}: set --root"}
+    if not repos:
+        return {"text": "0", "state": "off", "tooltip": f"Everything under {where} is committed and pushed"}
+    count = "1 repo" if len(repos) == 1 else f"{len(repos)} repos"
+    return {
+        "text": str(len(repos)),
+        "state": "on",
+        "tooltip": f"{count} under {where} with changes or unpushed commits",
+    }
+
+
+def print_status(args):
+    repos = repos_needing_attention(args.root, args.depth)
+    print(json.dumps({"icon": "commit", **bar_value(args.root, repos)}))
+
+
+def print_menu(args):
+    me = os.path.abspath(sys.argv[0])
+    for repo in repos_needing_attention(args.root, args.depth):
+        row = {
+            "label": os.path.relpath(repo.path, args.root),
+            "sub": repo.summary(),
+            "icon": "folder_open",
+            # Run by the daemon with sh -c: every part quoted.
+            "exec": shlex.join([me, "--terminal", args.terminal, "open", repo.path]),
+        }
+        print(json.dumps(row))
+
+
+def open_terminal(args):
+    # Its own session and no pipes: the daemon waits for this command to
+    # end, not for the terminal.
+    subprocess.Popen(
+        shlex.split(args.terminal),
+        cwd=args.dir,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(prog="git-repos", description=__doc__.split("\n")[0])
+    parser.add_argument("--root", default="~/Projects", help="the folder to search (default ~/Projects)")
+    parser.add_argument("--depth", type=int, default=3, help="how many levels down (default 3)")
+    parser.add_argument(
+        "--terminal",
+        default=os.environ.get("TERMINAL", "xdg-terminal-exec"),
+        help="the terminal to open, started in the repo (default $TERMINAL, else xdg-terminal-exec)",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("status").set_defaults(run=print_status)
+    commands.add_parser("menu").set_defaults(run=print_menu)
+    open_command = commands.add_parser("open")
+    open_command.add_argument("dir")
+    open_command.set_defaults(run=open_terminal)
+    args = parser.parse_args()
+    args.root = os.path.abspath(os.path.expanduser(args.root))
+    return args
+
+
+def main():
+    args = parse_args()
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()

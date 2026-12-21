@@ -1,0 +1,8 @@
+# The config this plugin needs, as `tools/try` merges it (@src@: this
+# folder). The bar entries go before your clock.
+[bar]
+entries = ["plugin:vpn-switch"]
+
+[plugins.vpn-switch]
+src = "@src@"
+settings = { connections = ["Home", "Work", "Mullvad SE"], connect_seconds = 1 }
