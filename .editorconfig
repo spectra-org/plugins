@@ -1,0 +1,16 @@
+# The formatters (treefmt.nix) and an editor's format-on-save read this.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+# shfmt -s
+simplify = true
+
+[*.md]
+# Two trailing spaces are a line break.
+trim_trailing_whitespace = false
