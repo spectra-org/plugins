@@ -7,7 +7,7 @@ like as a Spectra plugin: the bar shows the active connection, the popout
 lists them, picking one switches.
 
 Spectra starts it and talks JSON lines over stdin and stdout
-(docs/plugin-protocol.md in the shell repo); stderr goes to its log.
+(docs/plugins/protocol.md in the shell repo); stderr goes to its log.
 """
 
 import json
