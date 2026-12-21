@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# try: runs Spectra from a shell checkout with this repo's example plugins
+# placed in the bar. Nothing of yours changes: your config.toml
+# is only read (copied into a temp dir, the plugins merged in, pointed at
+# with SPECTRA_CONFIG), the dotfiles and the installed Spectra stay as they
+# are. Ctrl-C ends everything it started and removes the temp dir.
+#
+#   tools/try [--only a,b] [--watch] [--shell <dir>] [--config <file>]
+#               [--bin <spectra>] [--print-config]
+#
+#   --only a,b       only these plugins (default: every plugin folder with an example.toml)
+#   --watch          tools/dev --watch (rebuilds on Rust changes, QML reloads itself),
+#                    and `spectra plugin restart <name>` when a plugin's folder changes
+#   --shell <dir>    the shell checkout (default: $SPECTRA_TRY_SHELL, else, beside
+#                    this repo, .worktrees/shell-plugins-all if it exists, else shell)
+#   --config <file>  the config to start from (default: ~/.config/spectra/config.toml)
+#   --bin <spectra>  a spectra binary already built: no tools/dev, no build
+#   --print-config   print the merged config and exit
+#
+# Your own Spectra (spectra.service) must be stopped first: one shell owns
+# the bar, the notifications and the daemon socket.
+set -euo pipefail
+
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+root=$(dirname "$here")
+org=$(dirname "$root")
+
+die() {
+    echo "try: $*" >&2
+    exit 1
+}
+
+only="" watch=0 bin="" print=0
+shell=${SPECTRA_TRY_SHELL:-}
+base=${XDG_CONFIG_HOME:-$HOME/.config}/spectra/config.toml
+while [ $# -gt 0 ]; do
+    case $1 in
+    --only)
+        only=${2:?--only a,b}
+        shift 2
+        ;;
+    --watch)
+        watch=1
+        shift
+        ;;
+    --shell)
+        shell=${2:?--shell <dir>}
+        shift 2
+        ;;
+    --config)
+        base=${2:?--config <file>}
+        shift 2
+        ;;
+    --bin)
+        bin=${2:?--bin <spectra>}
+        shift 2
+        ;;
+    --print-config)
+        print=1
+        shift
+        ;;
+    -h | --help)
+        sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'
+        exit 0
+        ;;
+    *) die "unknown argument $1 (--help)" ;;
+    esac
+done
+
+# A terminal outside the session (or one started by systemd) may lack the
+# compositor variables: take them from the user manager, as spectra.service does.
+for v in HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY; do
+    if [ -z "${!v:-}" ]; then
+        val=$(systemctl --user show-environment 2>/dev/null | sed -n "s/^$v=//p")
+        [ -n "$val" ] && export "$v=$val"
+    fi
+done
+[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || [ $print = 1 ] || die "no HYPRLAND_INSTANCE_SIGNATURE (not in a Hyprland session?)"
+
+if [ -z "$shell" ]; then
+    shell=$org/shell
+    [ -d "$org/.worktrees/shell-plugins-all" ] && shell=$org/.worktrees/shell-plugins-all
+fi
+shell=$(cd "$shell" && pwd)
+[ -d "$shell/crates/plugins" ] || die "$shell has no plugins (decision 184): use the plugins-all branch, e.g. --shell <its worktree>"
+
+# The plugins: each folder of this repo with an example.toml.
+dirs=() names=()
+for d in "$root"/*/; do
+    d=${d%/}
+    n=$(basename "$d")
+    [ -f "$d/example.toml" ] || continue
+    if [ -n "$only" ]; then
+        case ",$only," in *",$n,"*) ;; *) continue ;; esac
+    fi
+    dirs+=("$d")
+    names+=("$n")
+done
+[ ${#dirs[@]} -gt 0 ] || die "no plugin matches --only $only"
+if [ -n "$only" ]; then
+    for n in ${only//,/ }; do
+        case " ${names[*]} " in *" $n "*) ;; *) die "no plugin $n here (have: $(cd "$root" && ls -d */ | tr -d / | tr '\n' ' '))" ;; esac
+    done
+fi
+
+dir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/spectra-try.XXXXXX")
+watchers=() child=""
+# The run is its own process group (setsid): a stop ends all of it, also
+# what tools/dev --watch starts (watchexec, the daemon, qs).
+stop_child() {
+    [ -n "$child" ] || return 0
+    kill -TERM -- "-$child" 2>/dev/null || true
+    for _ in $(seq 50); do
+        kill -0 -- "-$child" 2>/dev/null || break
+        sleep 0.2
+    done
+    kill -KILL -- "-$child" 2>/dev/null || true
+    child=""
+}
+cleanup() {
+    stop_child
+    for p in "${watchers[@]}"; do kill "$p" 2>/dev/null || true; done
+    rm -f "$dir/config.toml" "$dir/rules.d"
+    rmdir "$dir" 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+# The example plugins and the config merge are Python: without a python3 on
+# PATH, the shell flake's nixpkgs gives one (for this run only).
+if ! command -v python3 >/dev/null; then
+    python=$(nix build --inputs-from "$shell" nixpkgs#python3 --no-link --print-out-paths 2>/dev/null | tail -n 1)
+    [ -x "$python/bin/python3" ] || die "no python3, and nix could not build one"
+    export PATH=$python/bin:$PATH
+fi
+
+# The config: a copy of yours with the plugins merged in (your file is only read).
+python3 -I "$here/try-config.py" "$base" "$dir/config.toml" "${dirs[@]}" 2>&1 |
+    grep -v '^fetching git input' >&2 || true
+[ -s "$dir/config.toml" ] || die "could not write the config"
+# Your notification rules are read from beside the config.
+[ -d "$(dirname "$base")/rules.d" ] && ln -s "$(dirname "$base")/rules.d" "$dir/rules.d"
+if [ $print = 1 ]; then
+    cat "$dir/config.toml"
+    exit 0
+fi
+
+# One Spectra at a time: yours (or any other) must be stopped first.
+running=0
+for s in "$bin" "$shell/target/debug/spectra" "$(command -v spectra || true)"; do
+    [ -n "$s" ] && [ -x "$s" ] && "$s" status >/dev/null 2>&1 && running=1 && break
+done
+if [ $running = 1 ] || systemctl --user is-active --quiet spectra.service 2>/dev/null; then
+    cat >&2 <<'EOF'
+try: Spectra is already running (its daemon socket answers or spectra.service is active).
+     A second instance is refused: one shell owns the bar, the notifications and the socket.
+     Stop yours first, then run this again:
+         systemctl --user stop spectra.service
+     and when you are done trying (after Ctrl-C here):
+         systemctl --user start spectra.service
+     (The app services, spectra-music, -calendar, -vault, ..., keep running; the try run uses them.)
+EOF
+    exit 1
+fi
+
+if [ -z "$bin" ]; then
+    echo "try: building $shell" >&2
+    (cd "$shell" && nix develop -c cargo build -q) || die "the build failed"
+    run_bin=$shell/target/debug/spectra
+else
+    run_bin=$bin
+fi
+for d in "${dirs[@]}"; do
+    [ -f "$d/plugin.toml" ] || continue
+    "$run_bin" plugin check "$d" >/dev/null || die "$(basename "$d") does not pass spectra plugin check"
+done
+
+export SPECTRA_CONFIG=$dir/config.toml
+cat >&2 <<EOF
+try: Spectra from $shell with: ${names[*]}
+     config: $SPECTRA_CONFIG (a copy of $base with the plugins merged in; removed at exit)
+     check:  $run_bin plugin list
+     logs:   ${XDG_STATE_HOME:-$HOME/.local/state}/spectra/plugins/<name>.log
+     Ctrl-C ends it; then start yours again: systemctl --user start spectra.service
+EOF
+
+if [ $watch = 1 ]; then
+    wx=$(cd "$shell" && nix develop -c sh -c 'command -v watchexec' 2>/dev/null | tail -n 1) || true
+    [ -n "$wx" ] || wx=$(command -v watchexec || true)
+    [ -n "$wx" ] || die "no watchexec in the dev shell"
+    for i in "${!dirs[@]}"; do
+        "$wx" --quiet --postpone --debounce 300ms --watch "${dirs[$i]}" --ignore '.git/**' \
+            -- "$run_bin" plugin restart "${names[$i]}" &
+        watchers+=($!)
+    done
+fi
+
+if [ $watch = 0 ] || [ -n "$bin" ]; then
+    # Your installed app services (music, calendar, theming, ...) as
+    # spectra.service uses them: nothing of theirs is built here.
+    export SPECTRA_SERVICES=${SPECTRA_SERVICES:-systemd} QT_QPA_PLATFORM=wayland
+    export XDG_DATA_DIRS=${XDG_STATE_HOME:-$HOME/.local/state}/spectra/theming/share${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}
+    qs=$(cd "$shell" && nix develop -c sh -c 'command -v qs' 2>/dev/null | tail -n 1) || true
+    [ -n "$qs" ] || qs=$(command -v qs || true)
+    [ -n "$qs" ] || die "no qs in the dev shell"
+    cmd=("$run_bin" shell --qs "$qs" --shell-dir "$shell/shell")
+elif [ $watch = 1 ]; then
+    cmd=("$shell/tools/dev" --watch)
+else
+    cmd=("$shell/tools/dev")
+fi
+setsid "${cmd[@]}" &
+child=$!
+wait "$child" || true
+child=""
+echo "try: done; start yours again with: systemctl --user start spectra.service" >&2
