@@ -92,7 +92,6 @@ class Switch:
             self.connect(row_id)
 
 
-# docs:start (the docs site's excerpt: the message loop)
 def main():
     # No click actions: every click on the entry opens the popout.
     spectra.send("hello", name="vpn-switch", version="0.1.0", api="1", actions=[])
@@ -112,7 +111,6 @@ def main():
             switch.pick(message.get("id"))
         elif kind == "stop":
             break
-# docs:end
 
 
 if __name__ == "__main__":
