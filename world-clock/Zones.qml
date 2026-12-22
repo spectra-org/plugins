@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Spectra
 
 // The configured zones and their current time. Qt's JavaScript has no
 // time zone database (no Intl, and toLocaleString ignores timeZone), so
@@ -34,12 +35,15 @@ QtObject {
 
     // [{label, short, hours, minutes, time, day}] for every zone with a known offset;
     // day: "tomorrow", "yesterday" or "" against the local date.
-    readonly property var zones: configured.filter(z => z.tz in offsets).map(z => describe(z, clock.date))
+    readonly property var zones: configured.filter(z => z.tz in offsets).map(z => describe(z, now))
 
+    // The shell's clock (a Spectra without `now` has none: then our own).
+    readonly property var now: Spectra.now ?? clock.date
     readonly property SystemClock clock: SystemClock {
         precision: SystemClock.Minutes
-        onHoursChanged: root.refresh()
     }
+    property int hour: now.getHours()
+    onHourChanged: refresh()
 
     onConfiguredChanged: refresh()
 

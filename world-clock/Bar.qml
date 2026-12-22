@@ -1,3 +1,4 @@
+// docs:start (the docs site's excerpt: a slot)
 import QtQuick
 import Spectra
 
@@ -17,6 +18,7 @@ Item {
 
     implicitWidth: look.barPillWidth
     implicitHeight: column.implicitHeight + 2 * look.space.sm
+    // docs:end
 
     Rectangle {
         anchors.fill: parent
@@ -51,9 +53,11 @@ Item {
         }
     }
 
+    // docs:start
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: root.plugin?.openPopout()
     }
 }
+// docs:end
