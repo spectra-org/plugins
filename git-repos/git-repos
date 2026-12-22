@@ -116,6 +116,7 @@ def bar_value(root, repos):
     }
 
 
+# docs:start (the docs site's excerpt: what Spectra runs)
 def print_status(args):
     repos = repos_needing_attention(args.root, args.depth)
     print(json.dumps({"icon": "commit", **bar_value(args.root, repos)}))
@@ -132,6 +133,7 @@ def print_menu(args):
             "exec": shlex.join([me, "--terminal", args.terminal, "open", repo.path]),
         }
         print(json.dumps(row))
+# docs:end
 
 
 def open_terminal(args):

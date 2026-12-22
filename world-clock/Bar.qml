@@ -3,6 +3,7 @@ import Spectra
 
 // The first zone in a pill: its short label over the hours and minutes,
 // in the bar clock's type. A click opens the popout with every zone.
+// docs:start (the docs site's excerpt: a slot)
 Item {
     id: root
 
@@ -17,6 +18,7 @@ Item {
 
     implicitWidth: look.barPillWidth
     implicitHeight: column.implicitHeight + 2 * look.space.sm
+    // docs:end
 
     Rectangle {
         anchors.fill: parent
@@ -51,9 +53,11 @@ Item {
         }
     }
 
+    // docs:start
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: root.plugin?.openPopout()
     }
 }
+// docs:end
