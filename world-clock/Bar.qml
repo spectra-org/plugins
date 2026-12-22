@@ -1,9 +1,9 @@
-// docs:start (the docs site's excerpt: a slot)
 import QtQuick
 import Spectra
 
 // The first zone in a pill: its short label over the hours and minutes,
 // in the bar clock's type. A click opens the popout with every zone.
+// docs:start (the docs site's excerpt: a slot)
 Item {
     id: root
 
