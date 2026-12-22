@@ -74,6 +74,22 @@
 
         packages = forAll (pkgs: lib.mapAttrs (name: _: pkgs.callPackage (./. + "/${name}/package.nix") {}) examples);
 
+        # The editor's qmlls runs outside this shell: .qmlls.ini (git-ignored) gives it Qt's and
+        # Quickshell's QML, and `import Spectra` through .qmlls/Spectra, a link to the plugin api of
+        # the shell checkout ($SPECTRA_TRY_SHELL, else ../shell).
+        devShells = forAll (pkgs: {
+            default = pkgs.mkShell {
+                shellHook = ''
+                    (cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && mkdir -p .qmlls &&
+                      api=$(realpath -m "''${SPECTRA_TRY_SHELL:-../shell}/shell/modules/plugins/api") &&
+                      { [ -d "$api" ] || echo "qmlls: no shell checkout, so 'import Spectra' stays unresolved: $api" >&2; } &&
+                      ln -sfn "$api" .qmlls/Spectra &&
+                      printf '[General]\nimportPaths=%s:%s/.qmlls\nno-cmake-calls=true\n' \
+                        "${pkgs.qt6.qtdeclarative}/lib/qt-6/qml:${pkgs.quickshell}/lib/qt-6/qml" "$PWD" >.qmlls.ini)
+                '';
+            };
+        });
+
         formatter = forAll (pkgs: (fmt pkgs).config.build.wrapper);
         checks = forAll (pkgs:
             self.packages.${pkgs.stdenv.hostPlatform.system}

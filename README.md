@@ -23,6 +23,8 @@ systemctl --user start spectra.service
 ```
 It looks for the shell checkout beside this repo (`../shell`, `--shell <dir>` for another); `tools/try --help` lists the rest.
 
+**Editor:** `nix develop` (or direnv) writes `.qmlls.ini`, so qmlls finds Qt, Quickshell and `import Spectra` (from the shell checkout beside this one, or `$SPECTRA_TRY_SHELL`).
+
 ## Use one
 
 **config.toml:** clone this repo (say to `~/code/plugins`) and add the folder's `example.toml` to your config, `@src@` replaced by the folder (`~/code/plugins/world-clock`). Each folder's README shows the snippet.
