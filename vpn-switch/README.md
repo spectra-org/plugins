@@ -4,9 +4,11 @@
 
 The bar shows the active connection, or "off". A click opens the popout: one row per connection, the active one checked, and "Disconnect". Picking a connection shows it as connecting (the entry spins), then connected. The state lives in the program's memory: a restart starts disconnected.
 
+In the launcher (`>con`): a "Connect <name>" command per connection, which the program announces (a `commands` message; picking one comes back as `command {id}`), the active one marked; "Disconnect VPN" is fixed in `plugin.toml` (`send = { disconnect = true }`). Each is a keybind too: `spectra:plugin:vpn-switch:connect-home`.
+
 `plugin.toml` and one Python file, `vpn-switch`, standard library only; the small `Spectra` class in it is the protocol side (send a message, read Spectra's).
 
-Settings: `connections` (the names, default `["Home", "Work", "Mullvad SE"]`), `connect_seconds` (the fake wait, default 1).
+Settings (declared in `plugin.toml`): `connections` (the names, default `["Home", "Work", "Mullvad SE"]`), `connect_seconds` (the fake wait, 0 to 10, default 1).
 
 ## Placing it
 

@@ -1,9 +1,9 @@
 # A Spectra plugin with a program and a look: the program reads how full
 # each disk is, the look draws it and asks the program to open a disk.
 name = "disk-usage"
-version = "0.1.0"
-description = "How full your disks are: a ring in the bar, a bar per disk in the popup"
-api = "1.1"
+version = "0.2.0"
+description = "How full your disks are: a ring in the bar, a bar per disk in the popup, a window with the largest folders"
+api = "1.2"
 
 [program]
 exec = "./disk-usage"
@@ -12,3 +12,27 @@ mode = "running"
 [look]
 bar = "Bar.qml"
 popout = "Popout.qml"
+window = "Window.qml"
+
+[window]
+title = "Disk usage"
+icon = "donut_large"
+size = [1000, 660]
+
+[settings.interval]
+type = "number"
+integer = true
+default = 60
+min = 5
+max = 3600
+unit = " s"
+description = "How often the disks are read"
+
+# ">disk" in the launcher, and spectra:plugin:disk-usage:open as a keybind.
+[[commands]]
+id = "open"
+name = "Open disk usage"
+description = "Disks and their largest folders"
+icon = "donut_large"
+keywords = ["df", "du", "space"]
+open = "window"

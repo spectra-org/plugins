@@ -5,7 +5,9 @@ The program part of the plugin (mode "running"): it says hello, then every
 `interval` seconds (a setting, default 60) sends a `state` whose `data` lists
 the disks; the look (Bar.qml, Popout.qml) draws them. A click on a disk in
 the popout sends `{"open": "<mount>"}` back, and this opens it in the file
-manager (xdg-open). Spectra talks JSON lines over stdin and stdout
+manager (xdg-open). The window (Window.qml) asks for a mount's largest
+folders with `{"du": "<mount>"}`: `du -x -d1` runs then, on its own thread,
+never on a timer. Spectra talks JSON lines over stdin and stdout
 (docs/plugins/protocol.md in the shell repo); stderr goes to its log.
 """
 
@@ -14,6 +16,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 
 # Filesystems that hold no files of yours: kernel views and memory.
 PSEUDO = {
@@ -46,8 +49,24 @@ def disks():
     return sorted(found, key=lambda d: d["path"])
 
 
+def largest(path, lines):
+    """The folders right under `path` on its disk, largest first (du -x -d1),
+    then a `du` message back into the loop."""
+    out = subprocess.run(
+        ["du", "-x", "-d1", "-B1", path],
+        capture_output=True, text=True, check=False, timeout=300,
+    ).stdout
+    rows = []
+    for line in out.splitlines():
+        size, folder = line.split("\t", 1)
+        if folder != path:
+            rows.append({"path": folder, "size": int(size)})
+    rows.sort(key=lambda r: -r["size"])
+    lines.put({"type": "du", "path": path, "rows": rows[:8], "at": int(time.time())})
+
+
 # docs:start (the docs site's excerpt: data for the look, messages from it)
-def show(mounts):
+def show(mounts, folders=None):
     fullest = max(mounts, key=lambda d: d["used"] / d["total"], default=None)
     percent = round(100 * fullest["used"] / fullest["total"]) if fullest else 0
     send(
@@ -56,14 +75,18 @@ def show(mounts):
         icon="hard_drive",
         state="warn" if percent >= 90 else "on",
         tooltip=f"{fullest['path']} is {percent}% full" if fullest else "No disks",
-        data={"mounts": mounts},
+        data={"mounts": mounts, "folders": folders},
     )
 
 
-def answer(message):
+def answer(message, lines):
     """One message from Spectra; False: stop."""
     kind = message.get("type")
-    if kind == "message" and "open" in message.get("data", {}):
+    data = message.get("data") if isinstance(message.get("data"), dict) else {}
+    if kind == "message" and "du" in data:
+        send(type="log", text=f"du {data['du']}")
+        threading.Thread(target=largest, args=(data["du"], lines), daemon=True).start()
+    if kind == "message" and "open" in data:
         path = message["data"]["open"]
         send(type="log", text=f"opening {path}")
         subprocess.Popen(["xdg-open", path], start_new_session=True,
@@ -79,20 +102,23 @@ def read_stdin(lines):
 
 
 def main():
-    send(type="hello", name="disk-usage", version="0.1.0", api="1.1")
+    send(type="hello", name="disk-usage", version="0.2.0", api="1.2")
     lines = queue.Queue()
     threading.Thread(target=read_stdin, args=(lines,), daemon=True).start()
-    every = 60
+    every, folders = 60, None
     while True:
         try:
             message = lines.get(timeout=every)
         except queue.Empty:
-            show(disks())
+            show(disks(), folders)
             continue
         if message.get("type") == "welcome":
             every = message.get("settings", {}).get("interval", 60)
             show(disks())
-        elif not answer(message):
+        elif message.get("type") == "du":
+            folders = {k: message[k] for k in ("path", "rows", "at")}
+            show(disks(), folders)
+        elif not answer(message, lines):
             return
 
 

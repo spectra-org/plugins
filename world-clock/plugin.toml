@@ -1,10 +1,35 @@
 # A Spectra plugin with a look: the time in other zones.
 name = "world-clock"
-version = "0.2.0"
+version = "0.3.0"
 description = "The time in other time zones: the bar, a popout and a widget"
-api = "1"
+api = "1.2"
 
 [look]
 bar = "Bar.qml"
 popout = "Popout.qml"
 widget = "Widget.qml"
+
+# Declared settings (api 1.2): checked against the config, shown read-only
+# in Settings › Plugins.
+[settings.zones]
+type = "list"
+description = "The zones shown, in order"
+default = [
+  { label = "Tokyo", short = "TYO", tz = "Asia/Tokyo" },
+  { label = "New York", short = "NYC", tz = "America/New_York" },
+  { label = "London", short = "LON", tz = "Europe/London" },
+]
+
+[settings.zones.fields.label]
+type = "string"
+description = "Its name"
+
+[settings.zones.fields.short]
+type = "string"
+max_length = 4
+default = ""
+description = "Its name in the bar (empty: the label's first three letters)"
+
+[settings.zones.fields.tz]
+type = "string"
+description = "An IANA zone (Asia/Tokyo)"

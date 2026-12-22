@@ -1,13 +1,13 @@
 # Spectra plugins: examples
 
-Four small plugins for [Spectra](https://github.com/spectra-org/shell), written to be read and copied. A plugin has a program that gives the data, a look (QML) that draws it, or both; here is each combination. Each folder is a whole plugin with its `plugin.toml`, README, the config that places it (`example.toml`) and a Nix package.
+Four small plugins for [Spectra](https://github.com/spectra-org/shell), written to be read and copied. A plugin has a program that gives the data, a look (QML) that draws it, or both; here is each combination. Each declares its settings (`[settings.<key>]`, shown in Settings › Plugins) and most add launcher commands (`[[commands]]`). Each folder is a whole plugin with its `plugin.toml`, README, the config that places it (`example.toml`) and a Nix package.
 
 | Folder | Has | What it does |
 |---|---|---|
-| [`git-repos`](git-repos) | a [program](https://github.com/spectra-org/shell/blob/master/docs/plugins/program.md) (Python, run every 30 s) | how many git repos under a folder have uncommitted or unpushed work; the popout lists them, a pick opens a terminal there |
-| [`vpn-switch`](vpn-switch) | a [program](https://github.com/spectra-org/shell/blob/master/docs/plugins/program.md) (Python, kept running) | **a dummy** VPN switch: a menu of connections, a busy state while "connecting", notifications; it connects nothing |
-| [`world-clock`](world-clock) | a [look](https://github.com/spectra-org/shell/blob/master/docs/plugins/look.md) | the time in other time zones: in the bar, a popout and a desktop widget |
-| [`disk-usage`](disk-usage) | a program and a look | how full your disks are: a ring in the bar, a bar per disk in the popout; a click asks the program to open one |
+| [`git-repos`](git-repos) | a [program](https://github.com/spectra-org/shell/blob/master/docs/plugins/program.md) (Python, run every 30 s) | how many git repos under a folder have uncommitted or unpushed work; the popout lists them, a pick opens a terminal there; a launcher pick list (`>dirty`) |
+| [`vpn-switch`](vpn-switch) | a [program](https://github.com/spectra-org/shell/blob/master/docs/plugins/program.md) (Python, kept running) | **a dummy** VPN switch: a menu of connections, a busy state while "connecting", a launcher command per connection (announced by the program); it connects nothing |
+| [`world-clock`](world-clock) | a [look](https://github.com/spectra-org/shell/blob/master/docs/plugins/look.md) | the time in other time zones: in the bar, a popout and a desktop widget; its zones a declared setting (a list of tables) |
+| [`disk-usage`](disk-usage) | a program and a look | how full your disks are: a ring in the bar, a bar per disk in the popout, a window with the largest folders (`du` on demand) opened from the launcher |
 
 How to write one: [the plugin guide](https://github.com/spectra-org/shell/blob/master/docs/plugins/README.md). The same examples, with pictures: [the docs site](https://spectra-org.github.io/configure/plugins/).
 

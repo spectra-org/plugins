@@ -5,7 +5,9 @@ mode "running").
 It connects nothing: the "connections" are names from its settings, and
 "connecting" is a one second wait. It shows what a real switch would look
 like as a Spectra plugin: the bar shows the active connection, the popout
-lists them, picking one switches.
+lists them, picking one switches. It also announces a launcher command per
+connection ("Connect Home", api 1.2); "Disconnect VPN" is fixed in its
+plugin.toml and arrives as a message.
 
 Spectra starts it and talks JSON lines over stdin and stdout
 (docs/plugins/protocol.md in the shell repo); stderr goes to its log.
@@ -39,6 +41,11 @@ class Spectra:
 spectra = Spectra()
 
 
+def command_id(name):
+    """A command id from a name: "Mullvad SE" -> "connect-mullvad-se"."""
+    return "connect-" + "-".join("".join(c if c.isalnum() else " " for c in name.lower()).split())
+
+
 class Switch:
     """The fake connections and which one is up. Kept in memory: a
     restart starts disconnected."""
@@ -56,6 +63,21 @@ class Switch:
             spectra.send("state", text="off", icon="vpn_key_off", state="off",
                          tooltip="No VPN (dummy)")
         spectra.send("menu", rows=self.rows())
+        spectra.send("commands", commands=self.commands())
+
+    def commands(self, connecting=None):
+        """A launcher command per connection; the active one is "on"."""
+        return [
+            {
+                "id": command_id(name),
+                "name": f"Connect {name}",
+                "description": "Connected" if name == self.active else f"Switch the VPN to {name}",
+                "icon": "vpn_lock",
+                "keywords": ["vpn"],
+                "state": "busy" if name == connecting else "on" if name == self.active else "",
+            }
+            for name in self.names
+        ]
 
     def rows(self, connecting=None):
         rows = []
@@ -75,6 +97,7 @@ class Switch:
         spectra.send("state", text=name, icon="vpn_lock", state="busy",
                      tooltip=f"Connecting to {name} (dummy)")
         spectra.send("menu", rows=self.rows(connecting=name))
+        spectra.send("commands", commands=self.commands(connecting=name))
         # Where a real switch would run its VPN tool and wait for it.
         time.sleep(self.connect_seconds)
         self.active = name
@@ -86,6 +109,11 @@ class Switch:
         self.active = None
         self.show()
 
+    def command(self, cid):
+        for name in self.names:
+            if command_id(name) == cid:
+                self.pick(name)
+
     def pick(self, row_id):
         if row_id == DISCONNECT:
             self.disconnect()
@@ -96,7 +124,7 @@ class Switch:
 # docs:start (the docs site's excerpt: the message loop)
 def main():
     # No click actions: every click on the entry opens the popout.
-    spectra.send("hello", name="vpn-switch", version="0.1.0", api="1", actions=[])
+    spectra.send("hello", name="vpn-switch", version="0.3.0", api="1.2", actions=[])
     switch = None
     for message in spectra.messages():
         kind = message.get("type")
@@ -111,6 +139,10 @@ def main():
             spectra.send("menu", rows=switch.rows())
         elif kind == "pick" and switch:
             switch.pick(message.get("id"))
+        elif kind == "command" and switch:
+            switch.command(message.get("id"))
+        elif kind == "message" and switch and message.get("data", {}).get("disconnect") and switch.active:
+            switch.disconnect()
         elif kind == "stop":
             break
 # docs:end

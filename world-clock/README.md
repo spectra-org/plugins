@@ -10,7 +10,7 @@ It uses only `Spectra.theme` colours and `Spectra.look` sizes, so it follows you
 
 ## Files
 ```
-plugin.toml    the name, the api, the three slot files
+plugin.toml    the name, the api, the three slot files, the zones setting
 Zones.qml      the zones and their times (shared by the slots)
 ZoneList.qml   the zone table (the popout and the widget)
 Bar.qml  Popout.qml  Widget.qml
@@ -19,7 +19,7 @@ Bar.qml  Popout.qml  Widget.qml
 **Time zones:** Qt's JavaScript has no time zone database (no `Intl`; `toLocaleString` ignores `timeZone`). So `Zones.qml` asks `date` for each zone's UTC offset (`TZ=Asia/Tokyo date +%z`, through `plugin.run`, the zone names passed as arguments) and computes the times from the offsets. It asks again every hour, so a daylight saving change shows within the hour. A zone that is not in the zone database (`$TZDIR`, else `/usr/share/zoneinfo`) is left out and named in the plugin's log.
 
 ## Settings
-`zones`: a list of `{ label, tz, short }`: `tz` an IANA zone name (`Asia/Tokyo`), `label` the name shown, `short` the bar's label (default: the label's first three letters, upper case). Default: Tokyo, New York, London. The bar shows the first zone.
+`zones` (declared in `plugin.toml` as a list of tables, so Settings › Plugins shows it and `spectra plugin check` refuses a bad one): a list of `{ label, tz, short }`: `tz` an IANA zone name (`Asia/Tokyo`), `label` the name shown, `short` the bar's label (at most 4 characters; default: the label's first three letters, upper case). Default: Tokyo, New York, London. The bar shows the first zone.
 
 ## Placing it
 

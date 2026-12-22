@@ -1,10 +1,33 @@
 # A Spectra plugin with a running program: a dummy VPN switch (it connects
 # nothing).
 name = "vpn-switch"
-version = "0.2.0"
+version = "0.3.0"
 description = "A dummy VPN switch: proves a plugin can switch VPNs"
-api = "1"
+api = "1.2"
 
 [program]
 exec = "./vpn-switch"
 mode = "running"
+
+[settings.connections]
+type = "list"
+default = ["Home", "Work", "Mullvad SE"]
+description = "The (made-up) connections to switch between"
+
+[settings.connect_seconds]
+type = "number"
+default = 1
+min = 0
+max = 10
+unit = " s"
+description = "The fake wait while connecting"
+
+# Launcher commands: "Disconnect" here; "Connect <name>" ones the program
+# announces (a `commands` message), one per connection.
+[[commands]]
+id = "disconnect"
+name = "Disconnect VPN"
+description = "Drop the (dummy) connection"
+icon = "link_off"
+keywords = ["vpn"]
+send = { disconnect = true }

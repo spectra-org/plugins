@@ -2,12 +2,13 @@
 
 A [Spectra](https://github.com/spectra-org/shell) plugin with both parts ([the program](https://github.com/spectra-org/shell/blob/master/docs/plugins/program.md), [the look](https://github.com/spectra-org/shell/blob/master/docs/plugins/look.md)): how full your disks are.
 
-- **The program** (`disk-usage`, Python, standard library and `df`; mode `running`): every `interval` seconds it reads the local disks (`df`, leaving out kernel and memory filesystems and the same disk seen twice) and sends them as the value's `data` (`{"mounts": [{"path", "used", "total"}]}`), with the fullest one's percent as the text. A message `{"open": "<mount>"}` from the look opens that mount in your file manager (`xdg-open`).
-- **The look** (QML): `Bar.qml` draws the fullest disk as a ring (red from 90 %) over its percent; `Popout.qml` lists every disk with "used of total" and a bar; a click on one sends the program `{"open": path}` (`plugin.send`).
+- **The program** (`disk-usage`, Python, standard library and `df`; mode `running`): every `interval` seconds it reads the local disks (`df`, leaving out kernel and memory filesystems and the same disk seen twice) and sends them as the value's `data` (`{"mounts": [{"path", "used", "total"}]}`), with the fullest one's percent as the text. A message `{"open": "<mount>"}` from the look opens that mount in your file manager (`xdg-open`); `{"du": "<mount>"}` runs `du -x -d1` on it once (on its own thread) and adds its largest folders to the data (`folders`).
+- **The look** (QML): `Bar.qml` draws the fullest disk as a ring (red from 90 %) over its percent; `Popout.qml` lists every disk with "used of total" and a bar; a click on one sends the program `{"open": path}` (`plugin.send`), "Largest folders…" opens the window. `Window.qml` (the window, `[window]` in `plugin.toml`; Spectra draws its frame): every disk, and the chosen one's largest folders, asked for when it opens or a disk is chosen.
+- **The command** "Open disk usage" (`[[commands]]`, `open = "window"`): `>disk` in the launcher, or a keybind: `hl.bind("SUPER + D", hl.dsp.global("spectra:plugin:disk-usage:open"))`.
 
 It uses only `Spectra.theme` colours and `Spectra.look` sizes, so it follows your theme and style.
 
-Settings: `interval` (seconds between reads, default 60).
+Settings (declared in `plugin.toml`, shown in Settings › Plugins): `interval` (seconds between reads, 5 to 3600, default 60).
 
 ## Placing it
 

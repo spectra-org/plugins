@@ -1,12 +1,41 @@
 # A Spectra plugin with a program run every 30 s: the git repos with work
 # not committed or not pushed; the popout lists them.
 name = "git-repos"
-version = "0.2.0"
+version = "0.3.0"
 description = "Counts your git repos with unsaved or unpushed work"
-api = "1"
+api = "1.2"
 
 [program]
 exec = "./git-repos status"
 menu = "./git-repos menu"
 interval = 30
 icon = "commit"
+
+# Declared settings (api 1.2): checked against the config, defaults filled
+# in, shown read-only in Settings › Plugins.
+[settings.root]
+type = "string"
+default = "~/Projects"
+description = "The folder searched for repos"
+
+[settings.depth]
+type = "number"
+integer = true
+default = 3
+min = 1
+max = 6
+description = "How many folder levels down"
+
+[settings.terminal]
+type = "string"
+default = ""
+description = "The terminal opened in a repo (empty: $TERMINAL)"
+
+# A launcher command (">dirty"): its pick list is the popout's rows.
+[[commands]]
+id = "open"
+name = "Open dirty repo…"
+description = "A terminal in a repo with unsaved or unpushed work"
+icon = "commit"
+keywords = ["git", "repo"]
+rows = true

@@ -10,7 +10,9 @@ git-repos [--root DIR] [--depth N] [--terminal PROGRAM] status   # the bar's lin
 git-repos [--root DIR] [--depth N] [--terminal PROGRAM] menu     # the popout's rows
 git-repos [--terminal PROGRAM] open DIR                          # what a picked row runs
 ```
-Their defaults come from the plugin's settings (`root`, `depth`, `terminal`): `--root` defaults to `~/Projects`; `--terminal` to `$TERMINAL`, else `xdg-terminal-exec`, started with the repo as its working folder (kitty, foot, alacritty and wezterm open their shell there).
+In the launcher, "Open dirty repo…" (`>dirty`, `rows = true` in `plugin.toml`) lists the same rows to filter and pick.
+
+Their defaults come from the plugin's settings (`root`, `depth` 1 to 6, `terminal`; declared in `plugin.toml`, shown in Settings › Plugins): `--root` defaults to `~/Projects`; `--terminal` to `$TERMINAL`, else `xdg-terminal-exec`, started with the repo as its working folder (kitty, foot, alacritty and wezterm open their shell there).
 
 ## Placing it
 

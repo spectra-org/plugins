@@ -1,5 +1,6 @@
 import QtQuick
 import Spectra
+import "bytes.js" as Size
 
 // One disk in the popout: the mount and "used of total" over a bar that
 // fills as it fills; `picked` on a click.
@@ -45,7 +46,7 @@ Item {
             Text {
                 id: size
                 anchors.right: parent.right
-                text: bytes(root.mount.used) + " of " + bytes(root.mount.total)
+                text: Size.bytes(root.mount.used) + " of " + Size.bytes(root.mount.total)
                 color: Spectra.theme.onSurfaceVariant
                 font.pixelSize: root.look.type.caption.size
                 font.family: root.look.fontFamily
@@ -74,14 +75,4 @@ Item {
         onClicked: root.picked()
     }
 
-    // 1536000000 -> "1.4 GB" (powers of 1024, as df -h).
-    function bytes(n: real): string {
-        const units = ["B", "KB", "MB", "GB", "TB", "PB"];
-        let i = 0;
-        while (n >= 1024 && i < units.length - 1) {
-            n /= 1024;
-            i++;
-        }
-        return (i > 0 && n < 10 ? n.toFixed(1) : Math.round(n)) + " " + units[i];
-    }
 }
