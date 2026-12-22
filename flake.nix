@@ -25,7 +25,7 @@
         examples = {
             git-repos = {
                 kind = "command";
-                description = "How many git repos under a folder have uncommitted or unpushed work; the popout lists them, a pick opens a terminal there.";
+                description = "Counts your git repos with unsaved or unpushed work; the popup lists them.";
                 excerpt = {
                     path = "git-repos";
                     lang = "python";
@@ -33,7 +33,7 @@
             };
             world-clock = {
                 kind = "qml";
-                description = "The time in other time zones: in the bar, a popout and a desktop widget.";
+                description = "The time in other cities, in the bar, a popup and a desktop widget.";
                 excerpt = {
                     path = "Bar.qml";
                     lang = "qml";
@@ -41,7 +41,7 @@
             };
             vpn-switch = {
                 kind = "process";
-                description = "A dummy VPN switch: a menu of connections, a busy state while connecting, a notification. It connects nothing.";
+                description = "A pretend VPN switch: pick a connection in the popup. It connects nothing.";
                 excerpt = {
                     path = "vpn-switch";
                     lang = "python";
