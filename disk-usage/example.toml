@@ -1,0 +1,8 @@
+# The config this plugin needs, as `tools/try` merges it (@src@: this
+# folder). The bar entries go before your clock.
+[bar]
+entries = ["plugin:disk-usage"]
+
+[plugins.disk-usage]
+src = "@src@"
+settings = { interval = 60 }

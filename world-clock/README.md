@@ -1,6 +1,6 @@
 # world-clock
 
-A [Spectra](https://github.com/spectra-org/shell) QML plugin ([how QML plugins work](https://github.com/spectra-org/shell/blob/master/docs/plugins/qml.md)): the time in other time zones, in all three slots.
+A [Spectra](https://github.com/spectra-org/shell) plugin with a look and no program ([how looks work](https://github.com/spectra-org/shell/blob/master/docs/plugins/look.md)): the time in other time zones, in all three slots.
 
 - **Bar:** the first zone in a pill, its short label over the hours and minutes (like the bar's clock). A click opens the popout.
 - **Popout:** every zone: its label, its time, and "tomorrow" or "yesterday" when its date is not yours.

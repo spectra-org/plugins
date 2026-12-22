@@ -1,11 +1,10 @@
-# A Spectra QML plugin: the time in other zones.
+# A Spectra plugin with a look: the time in other zones.
 name = "world-clock"
-version = "0.1.0"
+version = "0.2.0"
 description = "The time in other time zones: the bar, a popout and a widget"
 api = "1"
-kind = "qml"
 
-[slots]
+[look]
 bar = "Bar.qml"
 popout = "Popout.qml"
 widget = "Widget.qml"

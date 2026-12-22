@@ -1,0 +1,12 @@
+# A Spectra plugin with a program run every 30 s: the git repos with work
+# not committed or not pushed; the popout lists them.
+name = "git-repos"
+version = "0.2.0"
+description = "Counts your git repos with unsaved or unpushed work"
+api = "1"
+
+[program]
+exec = "./git-repos status"
+menu = "./git-repos menu"
+interval = 30
+icon = "commit"

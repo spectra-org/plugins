@@ -1,0 +1,14 @@
+# A Spectra plugin with a program and a look: the program reads how full
+# each disk is, the look draws it and asks the program to open a disk.
+name = "disk-usage"
+version = "0.1.0"
+description = "How full your disks are: a ring in the bar, a bar per disk in the popup"
+api = "1.1"
+
+[program]
+exec = "./disk-usage"
+mode = "running"
+
+[look]
+bar = "Bar.qml"
+popout = "Popout.qml"

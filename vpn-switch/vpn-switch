@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""vpn-switch: a DUMMY VPN switch for Spectra's bar (a process plugin).
+"""vpn-switch: a DUMMY VPN switch for Spectra's bar (a plugin's program,
+mode "running").
 
 It connects nothing: the "connections" are names from its settings, and
 "connecting" is a one second wait. It shows what a real switch would look

@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""disk-usage: how full each local disk is, for a Spectra plugin's look.
+
+The program part of the plugin (mode "running"): it says hello, then every
+`interval` seconds (a setting, default 60) sends a `state` whose `data` lists
+the disks; the look (Bar.qml, Popout.qml) draws them. A click on a disk in
+the popout sends `{"open": "<mount>"}` back, and this opens it in the file
+manager (xdg-open). Spectra talks JSON lines over stdin and stdout
+(docs/plugins/protocol.md in the shell repo); stderr goes to its log.
+"""
+
+import json
+import queue
+import subprocess
+import sys
+import threading
+
+# Filesystems that hold no files of yours: kernel views and memory.
+PSEUDO = {
+    "tmpfs", "devtmpfs", "ramfs", "proc", "sysfs", "cgroup", "cgroup2", "devpts",
+    "efivarfs", "securityfs", "debugfs", "tracefs", "pstore", "bpf", "mqueue",
+    "hugetlbfs", "configfs", "fusectl", "autofs", "nsfs", "overlay", "squashfs",
+    "fuse.portal", "fuse.gvfsd-fuse", "binfmt_misc",
+}
+
+
+def send(**message):
+    print(json.dumps(message), flush=True)  # unflushed lines never arrive
+
+
+def disks():
+    """Each real mount once: its path, bytes used and in all."""
+    out = subprocess.run(
+        ["df", "-B1", "--output=fstype,size,used,target"],
+        capture_output=True, text=True, check=False,
+    ).stdout
+    seen, found = set(), []
+    for line in out.splitlines()[1:]:
+        fstype, size, used, path = line.split(maxsplit=3)
+        # A bind mount shows the same disk again: the first path wins.
+        key = (fstype, size, used)
+        if fstype in PSEUDO or int(size) == 0 or key in seen:
+            continue
+        seen.add(key)
+        found.append({"path": path, "used": int(used), "total": int(size)})
+    return sorted(found, key=lambda d: d["path"])
+
+
+# docs:start (the docs site's excerpt: data for the look, messages from it)
+def show(mounts):
+    fullest = max(mounts, key=lambda d: d["used"] / d["total"], default=None)
+    percent = round(100 * fullest["used"] / fullest["total"]) if fullest else 0
+    send(
+        type="state",
+        text=f"{percent}%",
+        icon="hard_drive",
+        state="warn" if percent >= 90 else "on",
+        tooltip=f"{fullest['path']} is {percent}% full" if fullest else "No disks",
+        data={"mounts": mounts},
+    )
+
+
+def answer(message):
+    """One message from Spectra; False: stop."""
+    kind = message.get("type")
+    if kind == "message" and "open" in message.get("data", {}):
+        path = message["data"]["open"]
+        send(type="log", text=f"opening {path}")
+        subprocess.Popen(["xdg-open", path], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return kind != "stop"
+# docs:end
+
+
+def read_stdin(lines):
+    for line in sys.stdin:
+        lines.put(json.loads(line))
+    lines.put({"type": "stop"})  # stdin closed: Spectra is gone
+
+
+def main():
+    send(type="hello", name="disk-usage", version="0.1.0", api="1.1")
+    lines = queue.Queue()
+    threading.Thread(target=read_stdin, args=(lines,), daemon=True).start()
+    every = 60
+    while True:
+        try:
+            message = lines.get(timeout=every)
+        except queue.Empty:
+            show(disks())
+            continue
+        if message.get("type") == "welcome":
+            every = message.get("settings", {}).get("interval", 60)
+            show(disks())
+        elif not answer(message):
+            return
+
+
+if __name__ == "__main__":
+    main()

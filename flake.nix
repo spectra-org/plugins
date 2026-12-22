@@ -1,5 +1,5 @@
 {
-    description = "Example plugins for Spectra: a command module, a QML plugin and a process plugin";
+    description = "Example plugins for Spectra: a program, a look, and both";
 
     inputs = {
         nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -19,12 +19,13 @@
         forAll = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
         fmt = pkgs: treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
 
-        # Each example: its kind, what it does, and the file with its
-        # essential part (the docs site shows the lines between `docs:start`
+        # Each example: its parts (`program` with its mode, `look`), what it
+        # does, and the file with its essential part (the docs site shows the lines between `docs:start`
         # and `docs:end` comments, `lang` for the highlighting).
         examples = {
             git-repos = {
-                kind = "command";
+                parts = ["program"];
+                mode = "interval";
                 description = "Counts your git repos with unsaved or unpushed work; the popup lists them.";
                 excerpt = {
                     path = "git-repos";
@@ -32,7 +33,7 @@
                 };
             };
             world-clock = {
-                kind = "qml";
+                parts = ["look"];
                 description = "The time in other cities, in the bar, a popup and a desktop widget.";
                 excerpt = {
                     path = "Bar.qml";
@@ -40,16 +41,26 @@
                 };
             };
             vpn-switch = {
-                kind = "process";
+                parts = ["program"];
+                mode = "running";
                 description = "A pretend VPN switch: pick a connection in the popup. It connects nothing.";
                 excerpt = {
                     path = "vpn-switch";
                     lang = "python";
                 };
             };
+            disk-usage = {
+                parts = ["program" "look"];
+                mode = "running";
+                description = "How full your disks are: a ring in the bar, a bar per disk in the popup. A click opens one.";
+                excerpt = {
+                    path = "disk-usage";
+                    lang = "python";
+                };
+            };
         };
     in {
-        # [{ name, kind, description, src (the folder), excerpt, config (example.toml) }]:
+        # [{ name, parts, mode, description, src (the folder), excerpt, config (example.toml) }]:
         # what the docs site's Plugins page is generated from.
         lib.examples =
             lib.mapAttrsToList (name: e:

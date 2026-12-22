@@ -1,4 +1,5 @@
-# The script with its Python and git.
+# The plugin's folder (plugin.toml and the script with its Python and git),
+# for programs.spectra.plugins.git-repos.package.
 {
     stdenvNoCC,
     lib,
@@ -8,16 +9,16 @@
 }:
 stdenvNoCC.mkDerivation {
     pname = "git-repos";
-    version = "0.1.0";
+    version = "0.2.0";
     src = lib.fileset.toSource {
         root = ./.;
-        fileset = ./git-repos;
+        fileset = lib.fileset.unions [./plugin.toml ./git-repos];
     };
     nativeBuildInputs = [makeWrapper];
     buildInputs = [python3];
     installPhase = ''
-        install -Dm755 git-repos $out/bin/git-repos
-        wrapProgram $out/bin/git-repos --prefix PATH : ${lib.makeBinPath [git]}
+        install -Dm644 plugin.toml $out/plugin.toml
+        install -Dm755 git-repos $out/git-repos
+        wrapProgram $out/git-repos --prefix PATH : ${lib.makeBinPath [git]}
     '';
-    meta.mainProgram = "git-repos";
 }

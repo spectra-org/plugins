@@ -1,5 +1,5 @@
 # The plugin folder alone (plugin.toml and the QML), for
-# programs.spectra.plugins.world-clock.src.
+# programs.spectra.plugins.world-clock.package.
 {
     runCommand,
     lib,
