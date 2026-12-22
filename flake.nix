@@ -62,15 +62,14 @@
     in {
         # [{ name, parts, mode, description, src (the folder), excerpt, config (example.toml) }]:
         # what the docs site's Plugins page is generated from.
-        lib.examples =
-            lib.mapAttrsToList (name: e:
-                e
-                // {
-                    inherit name;
-                    src = ./. + "/${name}";
-                    config = "example.toml";
-                })
-            examples;
+        lib.examples = lib.mapAttrsToList (name: e:
+            e
+            // {
+                inherit name;
+                src = ./. + "/${name}";
+                config = "example.toml";
+            })
+        examples;
 
         packages = forAll (pkgs: lib.mapAttrs (name: _: pkgs.callPackage (./. + "/${name}/package.nix") {}) examples);
 
